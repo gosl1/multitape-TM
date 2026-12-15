@@ -9,12 +9,16 @@ string from Tape 1 to Tape 2, then accepts.
 python multitape_tm.py
 ```
 
-Expected output:
+The program asks for a binary input. Example run:
 
 ```text
+Enter a binary input (for example, 1011): 1011
+
 Input: 1011
+Tape 1: 1011
 Tape 2: 1011
 Steps: 5
+Final state: q_accept
 Result: Accepted
 ```
 
@@ -27,11 +31,18 @@ Result: Accepted
 - The example copies one symbol per step. When Tape 1 reaches a blank, it
   enters `q_accept`.
 
-## Pair responsibilities
+## Tests and pair responsibilities
+
+Run the engine tests with:
+
+```text
+python -m unittest test_multitape_tm
+```
 
 - **Member 1:** `State` and `MultiTapeTM` — states, rules, tape heads, and
   machine execution.
-- **Member 2:** The example machine and defense — explain the copy task and
-  choose or encode the answer for the assigned problem.
+- **Member 2:** `create_copy_machine`, `tape_text`, and `demonstrate_member2` —
+  encode the copy task, validate the entered answer, and present the result for
+  defense.
 
 Replace the member labels in the TODO comments with the pair members' names.
