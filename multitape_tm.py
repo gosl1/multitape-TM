@@ -1,10 +1,14 @@
 BLANK = "_"
 
 
+# MEMBER 1 — MACHINE ENGINE
+# Explain this section in the defense: State holds the rules for one state;
+# MultiTapeTM applies those rules to the tapes and decides whether to accept.
 class State:
-    """One state and the transition rules that leave it."""
+    """A state and the transitions that can leave it."""
 
     def __init__(self, name):
+        # Each state is identified by its name and stores rules in a dictionary.
         State._validate_name(name)
         self.name = name
         self.next = {}
@@ -15,28 +19,31 @@ class State:
             raise ValueError("State name cannot be empty")
 
     def set_next(self, read, write, moves, next_state):
-        """Store one multitape transition in this state's table."""
+        """Add a rule: read tuple -> write tuple, move tuple, next state."""
         State._validate_name(next_state)
 
+        # All three tuples must describe the same number of tapes.
         if len(read) != len(write) or len(read) != len(moves):
             raise ValueError("A transition must have one read, write, and move per tape")
         if any(move not in ("L", "R", "S") for move in moves):
             raise ValueError("Moves must be L, R, or S")
 
+        # A deterministic state can have only one rule for each read tuple.
         key = tuple(read)
         if key in self.next:
             raise ValueError(f'Duplicate transition for ({", ".join(read)}) in {self.name}')
         self.next[key] = (tuple(write), tuple(moves), next_state)
 
     def delta(self, symbols):
-        """Return the transition for the symbols under all tape heads."""
+        """Look up the rule matching the symbols under every tape head."""
         return self.next.get(tuple(symbols))
 
 
 class MultiTapeTM:
-    """Deterministic Turing machine with one head on each tape."""
+    """Run a deterministic Turing machine with one head on each tape."""
 
     def __init__(self, states_list, start, accept, reject=None, tape_count=2):
+        # Index states by name so a transition can quickly find its next state.
         if tape_count < 1:
             raise ValueError("The machine needs at least one tape")
 
@@ -56,6 +63,7 @@ class MultiTapeTM:
         self._validate_transitions()
 
     def _validate_transitions(self):
+        """Check that every rule fits this machine's tape count and states."""
         for state in self.states.values():
             for read, (write, moves, next_state) in state.next.items():
                 if len(read) != self.tape_count:
@@ -66,28 +74,33 @@ class MultiTapeTM:
                     raise ValueError(f"Unknown next state: {next_state}")
 
     def run(self, text, max_steps=1000):
-        """Run text and return (accepted, tapes, steps, final_state)."""
+        """Run input; return acceptance, tape contents, steps, and final state."""
         if not isinstance(text, str):
             raise TypeError("Input must be a string")
 
-        # Tape 1 starts with the input. Other tapes and unused tape cells are blank.
+        # Store only non-blank cells: a missing dictionary position reads as "_".
+        # The input goes on Tape 1; the remaining tapes start empty and blank.
         tapes = [dict(enumerate(text))] + [{} for _ in range(self.tape_count - 1)]
         heads = [0] * self.tape_count
         state_name = self.start
         steps = 0
 
+        # One loop iteration is one TM transition.
         while state_name != self.accept:
+            # Reject immediately in a designated reject state or if no rule matches.
             if self.reject is not None and state_name == self.reject:
                 return False, tapes, steps, state_name
             if steps >= max_steps:
                 raise RuntimeError(f"Step limit reached: {max_steps}")
 
+            # Read one symbol under each head, then find this state's matching rule.
             state = self.states[state_name]
             read = [tape.get(head, self.blank) for tape, head in zip(tapes, heads)]
             rule = state.delta(read)
             if rule is None:
                 return False, tapes, steps, state_name
 
+            # Apply the rule to every tape: write first, then move that tape's head.
             write, moves, state_name = rule
             for tape_number in range(self.tape_count):
                 tapes[tape_number][heads[tape_number]] = write[tape_number]
@@ -101,25 +114,32 @@ class MultiTapeTM:
         return True, tapes, steps, state_name
 
 
+# MEMBER 2 — ENCODED ANSWER AND DEMONSTRATION
+# Explain this section in the defense: these three rules copy each input bit
+# from Tape 1 to Tape 2, then accept when both heads see a blank.
 def create_copy_machine():
-    """Member 2: the encoded multitape TM copy-machine answer."""
+    """Build the two-tape machine using the assigned state names."""
     copy = State("q_copy")
     accept = State("q_accept")
 
+    # Read a 0: preserve it on Tape 1, copy it to Tape 2, and move right.
     copy.set_next(["0", BLANK], ["0", "0"], ["R", "R"], "q_copy")
+    # Read a 1: preserve it on Tape 1, copy it to Tape 2, and move right.
     copy.set_next(["1", BLANK], ["1", "1"], ["R", "R"], "q_copy")
+    # End of input: both heads see blank, so stop and accept.
     copy.set_next([BLANK, BLANK], [BLANK, BLANK], ["S", "S"], "q_accept")
 
     return MultiTapeTM([copy, accept], start="q_copy", accept="q_accept")
 
 
 def tape_text(tape, length):
-    """Member 2: format a tape so it is easy to show during defense."""
+    """Display the requested tape cells in order, showing blanks as underscores."""
     return "".join(tape.get(i, BLANK) for i in range(length))
 
 
 def demonstrate_member2():
-    """Member 2: accept a binary string and print the complete result."""
+    """Ask for an input, run the example machine, and show its result."""
+    # The example's input alphabet is binary; the empty string is also valid.
     text = input("Enter a binary input (for example, 1011): ").strip()
 
     if any(symbol not in ("0", "1") for symbol in text):
@@ -127,8 +147,10 @@ def demonstrate_member2():
         return
 
     machine = create_copy_machine()
+    # The result includes the answer, both tape dictionaries, step count, and final state.
     accepted, tapes, steps, final_state = machine.run(text)
 
+    # Print the configuration in plain language for the project demonstration.
     print("\nInput:", text if text else "(empty string)")
     print("Tape 1:", tape_text(tapes[0], len(text)))
     print("Tape 2:", tape_text(tapes[1], len(text)))
