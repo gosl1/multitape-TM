@@ -4,7 +4,7 @@ from copy import deepcopy
 # Symbol used for unvisited tape cells.
 BLANK = "_"
 
-
+# One state and its transition rules.
 class State:
     """Stores a state and the transitions that can be taken from it.
 
@@ -12,10 +12,12 @@ class State:
     allowing the machine to find the applicable rule for its current state.
     """
 
+    # Initialize state name and rule table
     def __init__(self, name):
         self.name = name
         self.next = {}
 
+    # Add one deterministic transition rule.
     def setNext(self, read, write, moves, nextState):
         """Register a transition for a specific combination of read symbols.
 
@@ -27,6 +29,7 @@ class State:
             raise ValueError(f"Duplicate rule for {key} in state {self.name}")
         self.next[key] = (nextState, tuple(write), tuple(moves))
 
+    # Look up rule for current head symbols.
     def delta(self, symbols):
         """Return the transition matching the symbols read by the tape heads.
 
@@ -36,7 +39,7 @@ class State:
         rule = self.next.get(tuple(symbols))
         return [rule] if rule is not None else []
 
-
+# Building and validating the machine.
 class MultiTapeTM:
     """Represents and executes a deterministic multi-tape Turing machine.
 
@@ -44,6 +47,7 @@ class MultiTapeTM:
     positions, and provides the operations needed to run an input string.
     """
 
+    # Store machine setup and validate rules.
     def __init__(self, states, finals, symbols=None, tapeCount=2, extraSymbols=None):
         self.sigma = deepcopy(symbols) if symbols is not None else ["0", "1"]
         self.q = deepcopy(states)
@@ -60,6 +64,7 @@ class MultiTapeTM:
         self.valid = True
         self.checkTransitions()
 
+    # Print error and mark machine invalid.
     def error(self, message):
         """Report a machine configuration error and prevent execution.
 
@@ -69,6 +74,7 @@ class MultiTapeTM:
         print("Error:", message)
         self.valid = False
 
+    # Validations
     def checkTransitions(self):
         """Check whether the machine's states and transition rules are valid.
 
@@ -100,6 +106,7 @@ class MultiTapeTM:
                 if nextState not in self.q:
                     self.error(f"{state.name} goes to a state that is not in the list")
 
+    # Put input on first tape, blank others, and start heads at index 2.
     def loadInput(self, text):
         """Initialize the tapes and head positions for a new input string.
 
@@ -112,6 +119,7 @@ class MultiTapeTM:
         for i in range(self.tapeCount):
             self.keepPadding(i)
 
+    # Keep blank buffer around tape head.
     def keepPadding(self, i):
         """Extend tape i with blank cells when its head approaches an edge.
 
@@ -124,6 +132,7 @@ class MultiTapeTM:
         while self.tapeHead[i] > len(self.tape[i]) - 3:
             self.tape[i].append(BLANK)
 
+    # Move head and extend tape if needed.
     def moveHead(self, i, move):
         """Move the head on tape i according to its transition instruction.
 
@@ -136,12 +145,14 @@ class MultiTapeTM:
             self.tapeHead[i] += 1
         self.keepPadding(i)
 
+    # Where the TM Runs
     def deltaHat(self, text):
         """Execute the machine on an input string and return its result.
 
         Each iteration reads all tapes, applies the matching transition,
         updates the tapes and heads, and checks for an accepting state.
         """
+        # Initialization
         if not self.valid:
             return False
         if any(symbol not in self.sigma for symbol in text):
@@ -151,6 +162,7 @@ class MultiTapeTM:
         self.current = self.q[0]
         self.steps = 0
 
+        # Transition Loop
         while self.current.name not in self.f:
             if self.steps >= self.maxSteps:
                 return False
@@ -158,11 +170,12 @@ class MultiTapeTM:
             # Collect the symbols currently under all tape heads.
             symbols = [self.tape[i][self.tapeHead[i]] for i in range(self.tapeCount)]
 
+            # asks the current state to find the rule for the symbols just read.
             rules = self.current.delta(symbols)
             if not rules:
                 return False
 
-            # Apply the selected transition to each tape.
+            # Apply the transition rule to every tape (write and move), then advance state.
             nextState, write, moves = rules[0]
             for i in range(self.tapeCount):
                 self.tape[i][self.tapeHead[i]] = write[i]
@@ -173,12 +186,12 @@ class MultiTapeTM:
 
         return True
 
-
+# The Parser.
 def buildMachine(lines):
     """Build a MultiTapeTM from a text-based machine description.
 
     It reads the machine settings and transition rules, creates the state
-    objects, connects their transitions, and returns the configured machine.
+    objects, connects their transitions, and returns the configured machine. Parser.
     """
     settings = {}
     ruleLines = []
@@ -209,6 +222,7 @@ def buildMachine(lines):
         if len(symbol) != 1:
             raise ValueError(f"Symbols must be single characters, not {symbol!r}")
 
+    # Checks and creates State objects
     names = settings["states"]
     if len(set(names)) != len(names):
         raise ValueError("State names must be unique")
@@ -246,13 +260,14 @@ q_copy | 1,_ | 1,1 | R,R | q_copy
 q_copy | _,_ | _,_ | S,S | q_accept
 """
 
-
+# Trim outer blanks for display.
 def showTape(cells):
     """Format a tape for display by hiding unused blank cells at its edges."""
     shown = "".join(cells).strip(BLANK)
     return shown if shown else "(blank)"
 
 
+# collect input present input rules for (2)
 def askForMachine():
     """Collect a machine description interactively from the user.
 
@@ -280,7 +295,7 @@ def askForMachine():
         lines.append(rule)
     return lines
 
-
+# choose machine to run
 def chooseMachine():
     """Select a built-in, manually entered, or file-based machine description.
 
@@ -303,6 +318,7 @@ def chooseMachine():
     return buildMachine(lines)
 
 
+# input loop and alphabet check / calls simulation and shows results.
 def runMachine(machine):
     """Process input strings using the selected machine and display each result.
 
@@ -320,8 +336,10 @@ def runMachine(machine):
             print("Rejected: the input symbols are only " + ", ".join(machine.sigma) + ".")
             continue
 
+        # Runs the actual Turing machine simulation by calling deltaHat().
         accepted = machine.deltaHat(text)
 
+        # print results
         print("Input:", text if text else "(empty string)")
         for i in range(machine.tapeCount):
             print(f"Tape {i + 1}:", showTape(machine.tape[i]))
