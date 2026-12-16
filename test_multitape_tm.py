@@ -2,7 +2,7 @@ import contextlib
 import io
 import unittest
 
-from multitape_tm import BLANK, EXAMPLE_MACHINE, MultiTapeTM, State, buildMachine, showTape
+from multitape_tm_practice import BLANK, EXAMPLE_MACHINE, MultiTapeTM, State, buildMachine, showTape
 
 
 def exampleMachine():
