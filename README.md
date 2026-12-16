@@ -1,83 +1,155 @@
 # Multitape Turing Machine
 
-This is a small object-oriented Python program for the CMSC 141 **Multitape TM**
-final-project task. The included machine has two tapes:
+CMSC 141 Final Project, **task XII (Multitape TM)**, written in Python.
 
-- **Tape 1** contains the binary input.
-- **Tape 2** starts blank and receives a copy of the input.
-- The machine uses `q_copy` as the start state and `q_accept` as the accepting
-  state.
+The program is not tied to one machine. At the defense you describe **your**
+machine (its tapes, state names and rules) and the program runs it on any input
+you type. A copy machine is included only as a ready-made example.
 
 ## Requirements
 
 - Python 3.10 or newer
 - No third-party packages
 
-## How to run the program
-
-Open a terminal in this project folder and enter:
+## How to run
 
 ```text
 python multitape_tm.py
 ```
 
-The program asks for a binary input. A zero or more characters are allowed:
+The program first asks which machine to use:
 
 ```text
-Enter a binary input (for example, 1011): 1011
+1 - Use the example copy machine
+2 - Type in my own machine
+3 - Load my machine from a text file
+Choose 1, 2 or 3:
+```
 
+Then it keeps asking for input strings. Press Enter alone to test the empty
+string, and type `quit` to stop.
+
+Example with the copy machine (option 1):
+
+```text
+Enter an input string: 1011
 Input: 1011
 Tape 1: 1011
 Tape 2: 1011
 Steps: 5
 Final state: q_accept
 Result: Accepted
-```
 
-Press Enter without typing anything to test the empty string:
-
-```text
-Enter a binary input (for example, 1011):
-
+Enter an input string:
 Input: (empty string)
-Tape 1: 
-Tape 2: 
+Tape 1: (blank)
+Tape 2: (blank)
 Steps: 1
 Final state: q_accept
 Result: Accepted
+
+Enter an input string: 10a1
+Rejected: the input symbols are only 0, 1.
 ```
 
-Any character other than `0` or `1` is outside the input alphabet. The program
-prints `Rejected: input alphabet is only 0 and 1.` instead of running the
-machine.
+## Setting up your own machine at the defense
 
-## How to understand the machine
+Choose option 2 and answer the questions. State names are whatever you type.
 
-### The classes
+| The program asks | What to type |
+|---|---|
+| How many tapes? | for example `2` |
+| Input symbols | for example `0 1`, or press Enter for `0 1` |
+| Extra tape symbols | helper marks such as `X Y`, or press Enter for none |
+| State names | for example `q0 q1 q2`. **The first one is the start state.** |
+| Final state names | for example `q2` |
+| Rules | one per line, then an empty line to finish |
 
-**`State`** represents one state. It stores a transition table in `next`. The
-`set_next()` method adds a rule, and `delta()` finds a rule using the symbols
-currently under all tape heads.
+A rule has five parts separated by `|`:
 
-One transition contains:
+```text
+state | read | write | moves | next state
+```
 
-1. **Read symbols** — symbols under each tape head.
-2. **Write symbols** — symbols written to each tape.
-3. **Moves** — `L` moves left, `R` moves right, and `S` stays in place.
-4. **Next state** — the state entered after the transition.
+- `read`, `write` and `moves` have **one entry per tape, separated by commas**,
+  in tape order. Tape 1 comes first.
+- The blank symbol is `_`.
+- A move is `L` (left), `R` (right) or `S` (stay).
 
-**`MultiTapeTM`** represents the complete machine. `run(text)` places the input
-on Tape 1, puts both heads at position 0, and repeatedly applies transitions
-until the machine reaches `q_accept`, reaches `q_reject`, lacks a transition,
-or reaches the step limit.
+For example, `q_copy | 0,_ | 0,0 | R,R | q_copy` means: in state `q_copy`, if
+Tape 1 shows `0` and Tape 2 shows a blank, write `0` on Tape 1 and `0` on
+Tape 2, move both heads right, and stay in `q_copy`.
 
-Blank tape cells are represented by `_`. The machine does not need to store an
-entire blank tape: when a tape position has no value, `run()` reads `_`.
+If something is wrong (an unknown state, a symbol that is not allowed, the wrong
+number of entries), the program prints what is wrong and goes back to the menu.
 
-### The encoded copy-machine rules
+### Option 3: load the machine from a file
 
-`create_copy_machine()` creates the example machine. Both tape heads begin at
-position 0.
+Typing rules live can be slow, so you can write them in a text file beforehand.
+The file uses the same lines the questions build:
+
+```text
+# a comment
+tapes: 2
+alphabet: 0 1
+extra symbols: X
+states: q0 q1 q2
+finals: q2
+q0 | 0,_ | 0,0 | R,R | q0
+q0 | _,_ | _,_ | S,S | q2
+```
+
+`alphabet:` and `extra symbols:` are optional. Empty lines and lines starting
+with `#` are ignored. `EXAMPLE_MACHINE` near the bottom of `multitape_tm.py` is
+the copy machine written this way.
+
+## Run the tests
+
+```text
+python -m unittest test_multitape_tm
+```
+
+The tests include machines other than the copy example (a reverse-copy machine,
+one and three tapes, a custom alphabet, and extra tape symbols).
+
+## How the code follows the instructions
+
+The instructions say: *follow the classes listed, and do the main purpose of the
+task outside the classes.* Task XII says `MultiTapeTM` is the same as `DTM` (IX)
+and `State` is the same as IX, with a multitape transition function and `next`
+variable.
+
+| The instructions say | Where it is in the code |
+|---|---|
+| `sigma`: list of input symbols (default 0 and 1) | `MultiTapeTM.sigma` |
+| `q`: list of `State` objects | `MultiTapeTM.q` (the first state is the start state) |
+| `f`: list of final-state names | `MultiTapeTM.f` |
+| Constructor takes `[State]`, `[String]`, `[char]`, with `deepcopy` | `MultiTapeTM(states, finals, symbols, tapeCount, extraSymbols)` |
+| Optional check that the transitions are correct, printing an error if not | `checkTransitions()` |
+| `Boolean deltaHat(String)` | `MultiTapeTM.deltaHat(text)` |
+| `tape` variable, input on it | `MultiTapeTM.tape` (one list per tape) |
+| Blank symbols instead of end markers, about two on each end | `loadInput()` and `keepPadding()` |
+| `tapeHead` variable | `MultiTapeTM.tapeHead` (one head position per tape) |
+| `State(String)` with `name` | `State.__init__` |
+| `next` variable, a dictionary | `State.next` (key: symbols under all heads, value: next state, symbols to write, moves) |
+| `[State] delta(symbol)` returns a list | `State.delta(symbols)` returns a list with the matching rule, or an empty list |
+| `setNext(...)` | `State.setNext(read, write, moves, nextState)` |
+| Do the main purpose outside the classes | `buildMachine()`, `chooseMachine()`, `runMachine()` and `main()` |
+
+Because this is a Turing machine, a rule holds more than a next state. It also
+holds what to write on each tape and how to move each head (`L`, `R` or `S`).
+That is the "multitape transition function and next variable" the task asks for.
+
+## How the machine works (layman's terms)
+
+A State is one page of the machine's rulebook. Each tape is a paper strip with
+its own pen. The machine reads the symbol under every pen, finds the matching
+line on its current page, writes on every strip, slides every pen, and flips to
+the next page. If it lands on a final state it accepts. If no line matches what
+the pens see, it is stuck and rejects. A step limit (`maxSteps`) stops a machine
+that loops forever.
+
+The example copy machine has two states and three rules:
 
 | State | Read `(Tape 1, Tape 2)` | Write `(Tape 1, Tape 2)` | Move `(Tape 1, Tape 2)` | Next state |
 |---|---|---|---|---|
@@ -87,46 +159,24 @@ position 0.
 
 For input `1011`:
 
-1. The machine reads `1` and `_`, writes `1` on both tapes, and moves both heads
-   right.
-2. It reads `0` and `_`, writes `0` on both tapes, and moves both heads right.
-3. It repeats for the remaining `1` symbols.
-4. At the end of Tape 1 it reads `_` under both heads and enters `q_accept`.
-5. Tape 2 contains `1011`.
+1. The machine reads `1` and `_`, writes `1` on both tapes, and moves both heads right.
+2. It does the same for `0`, `1` and `1`. That is 4 steps.
+3. Both heads now see a blank. The third rule moves it to `q_accept`. That is step 5.
+4. Tape 2 holds `1011`, so the copy is correct and the string is accepted.
 
-For the empty string, the heads initially read `_` on both tapes. The first rule
-already entered is enough to move directly to `q_accept`.
+For the empty string, both heads see a blank straight away, so the third rule
+accepts after one step.
 
-## What happens during execution
+## Pair responsibilities (for the defense)
 
-The `run(text)` method returns:
+Replace `Member 1` and `Member 2` with the two names.
 
-```text
-(accepted, tapes, steps, final_state)
-```
+- **Member 1: the parts.** `State` (name, `next`, `setNext`, `delta`), the
+  `MultiTapeTM` constructor with `deepcopy` and `checkTransitions()`, the tapes
+  (`loadInput`, `keepPadding`, `moveHead`), and `buildMachine()`, which turns the
+  written rules into a machine.
+- **Member 2: running it and the answer.** `deltaHat`, the example machine, and
+  the program itself (`chooseMachine`, `runMachine`, `main`).
 
-- `accepted` is `True` when the final state is `q_accept`.
-- `tapes` is a list of dictionary-based tape contents.
-- `steps` is the number of transitions applied.
-- `final_state` is the state reached at the end.
-
-## Run the tests
-
-```text
-python -m unittest test_multitape_tm
-```
-
-The tests cover state validation, duplicate transitions, copying a binary
-string, accepting the empty string, missing transitions, unknown state names,
-and tape formatting.
-
-## Pair responsibilities
-
-- **Member 1:** `State` and `MultiTapeTM` — state names and transition storage,
-  tape dictionaries, tape heads, machine validation, and execution.
-- **Member 2:** `create_copy_machine()`, `tape_text()`, and
-  `demonstrate_member2()` — encode the `q_copy`/`q_accept` example, validate
-  the input, and present the result for defense.
-
-After the pair is finalized, replace `Member 1` and `Member 2` in the source
-TODO comments with the two names.
+Each section of `multitape_tm.py` starts with a comment block in plain language
+and a short "Be ready to answer" list of likely questions.
