@@ -15,9 +15,6 @@ Who explains what in the defense:
              tapes, and buildMachine (turning the written rules into a machine).
   MEMBER 2 - RUNNING AND THE ANSWER: deltaHat (runs the machine), the example
              machine, and the program (menu, running inputs, printing results).
-
-After the pair is finalized, replace "MEMBER 1" and "MEMBER 2" below with the
-two names.
 """
 
 from copy import deepcopy
